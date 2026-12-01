@@ -1,0 +1,52 @@
+{
+  "name": "nephrite-themes",
+  "displayName": "Nephrite Themes",
+  "description": "翡翠青绿配色的 VS Code 主题",
+  "version": "0.0.2",
+  "publisher": "LegionJhin",
+  "license": "MIT",
+  "icon": "icon.png",
+  "categories": [
+    "Themes"
+  ],
+  "keywords": [
+    "theme",
+    "color theme",
+    "dark theme",
+    "light theme",
+    "nephrite",
+    "jade",
+    "teal"
+  ],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
+  "scripts": {
+    "verify": "node scripts/verify-extension.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "package": "node scripts/package-vsix.mjs",
+    "install:local": "node scripts/install-vsix.mjs",
+    "dev": "npm run package && npm run install:local",
+    "build": "npm run verify && npm run package"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "id": "nephrite-night",
+        "label": "Nephrite Night",
+        "uiTheme": "vs-dark",
+        "path": "./themes/nephrite-night.json"
+      },
+      {
+        "id": "nephrite-day",
+        "label": "Nephrite Day",
+        "uiTheme": "vs",
+        "path": "./themes/nephrite-day.json"
+      }
+    ]
+  }
+}
