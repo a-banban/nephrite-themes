@@ -137,6 +137,15 @@ for (const [index, theme] of (themes ?? []).entries()) {
   for (const key of REQUIRED_COLORS) {
     if (!colors.has(key)) fail(`${tag}: 继承链合并后仍缺少颜色键 ${key}`);
   }
+  // VS Code 对未知颜色键静默忽略，写错不会报错，只会"没效果"。这里拦住最常见的一类拼写错误。
+  for (const key of colors.keys()) {
+    if (/^tab\..*BorderBottom$/.test(key)) {
+      fail(`${tag}: ${key} 不存在，活动标签的底部边框是 tab.activeBorder（底部）、tab.activeBorderTop（顶部）`);
+    }
+    if (/^tab\..*BorderLeft$/.test(key)) {
+      fail(`${tag}: ${key} 不存在，最后一个固定标签的右侧边框是 tab.lastPinnedBorder`);
+    }
+  }
   if (colors.size < 100) {
     warn(`${tag}: 合并后只有 ${colors.size} 个颜色键，主题覆盖面偏窄`);
   }

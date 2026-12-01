@@ -49,7 +49,32 @@ npm run verify      # 自检
 npm run icon        # 生成 icon.png（改配色后重跑）
 ```
 
-调主题时按 `F5` 启动扩展开发宿主窗口，在新窗口里 `Ctrl+K Ctrl+T` 选 `Nephrite Night`。改完 JSON 后在命令面板执行 `Developer: Reload Window` 即可看到效果，不需要重新 F5。
+### 改配色时不要打包安装
+
+打包 + 安装 + 重启是一条十几秒的链路，只在**最终验收**时走一次。日常调色用下面两条之一，都在 2 秒内：
+
+**A. F5 开发宿主窗口**
+
+按 `F5`，VS Code 会开一个加载了本仓库的新窗口。`.vscode/settings.json` 已把 `workbench.colorTheme` 固定为 `Nephrite Night`，新窗口自动就是你的主题，不用手选。
+
+之后改 JSON → 在该窗口执行 `Developer: Reload Window`（或 `Ctrl+R`）→ 生效。改多少次都不用重新 F5，也不会在 `~/.vscode/extensions` 里生成副本。
+
+**B. 只用主窗口 : 切主题触发重读**
+
+已经装过一版的话，主窗口里 `Ctrl+K Ctrl+T` 可以**实时预览**主题（方向键上下移动即切换预览，不确认）。改完 JSON 后切到别的主题再切回来，比 Reload Window 更快且不丢窗口状态。
+
+预览快捷键记住：`Ctrl+K Ctrl+T` 打开列表 → 上下键预览 → `Enter` 确认 → `Esc` 取消。
+
+### 什么情况才必须重新打包安装
+
+| 改动 | 需要重打包？ |
+|---|---|
+| `themes/*.json` 配色、语法 | 否，F5 或切主题即可 |
+| `package.json` 的 description / displayName / icon | 是，且要 bump 版本号 |
+| 新增/删除主题（`contributes.themes`） | 是，扩展清单变了 |
+| 脚本、README | 否（README 只在发布时需要进包） |
+
+已发布到 Market 后，`description`、`README`、`icon` 这三项连本地重装都不算数——扩展详情页顶部读的是市场元数据，必须 `vsce publish` 才会变。
 
 ## 调试
 
@@ -114,20 +139,33 @@ npm run icon        # 生成 icon.png（改配色后重跑）
 - 浅色主题看不清：`editor.foreground` 与 `editor.background` 对比度要 ≥ 4.5:1，改完用取色器核一下。
 - 装了多份副本：`code --list-extensions --show-versions | grep nephrite`，多个 publisher 各一份会同时出现在主题选择器里，`code --uninstall-extension <id>` 清掉多余的。
 - 颜色值写错不报错只静默失效，所以每次改完跑一次 `npm run verify`。
+- 颜色键写错同样不报错。VS Code 只认 `tab.activeBorder`（活动标签**底部**）与 `tab.activeBorderTop`（顶部），**没有** `tab.activeBorderBottom` / `tab.selectedBorderBottom` 这类写法，写了会被静默忽略，表现为「改了但没效果」。
 
 ## 打包与安装
 
-```bash
-npm run build       # = verify + package
-```
+两条产物线，互不干扰：
 
-产物在 `dist/nephrite-themes-<version>.vsix`，安装：
+| 命令 | 产物 | 包内版本 | 用途 |
+|---|---|---|---|
+| `npm run pack:dev` | `dist/dev/nephrite-themes-dev.vsix` | `1.0.1-dev` | 自测，随时覆盖安装 |
+| `npm run dev` | 同上 + 自动安装 | `1.0.1-dev` | 自测并立刻装到本机 |
+| `npm run build` | `dist/nephrite-themes-1.0.1.vsix` | `1.0.1` | 发布用，`vsce publish` 只认这个 |
+
+调试包的版本号是 `${version}-dev`，只改包内 `package.json`，源文件保持正式版本号。这样做的好处：
+
+- **同一个扩展 id**，主题选择器里不会出现两个 Nephrite
+- 预发布号 `1.0.1-dev` 在语义化版本里低于 `1.0.1`，所以调试包装过之后，正式包可以正常覆盖升级，不用先卸载
+- 调试包落在 `dist/dev/`，不会和待发布的正式包混在一起
+
+手动安装：
 
 ```bash
-code --install-extension dist/nephrite-themes-0.0.1.vsix --force
+code --install-extension dist/nephrite-themes-1.0.1.vsix --force
 ```
 
 也可以在 VS Code 扩展面板右上角 `...` → `Install from VSIX...`。
+
+发布前记得 `npm run build`（含 `verify`），确认 `dist/` 下无 `-dev` 后缀的包才是要上传的那个。
 
 ## 改配色
 

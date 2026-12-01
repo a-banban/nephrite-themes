@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 /**
  * 零依赖打包器：把当前目录打成标准 .vsix（本质是一个 zip）。
- * 用法: node scripts/package-vsix.mjs
- * 产物: dist/<name>-<version>.vsix
+ *
+ *   node scripts/package-vsix.mjs          正式包 → dist/<name>-<version>.vsix
+ *   node scripts/package-vsix.mjs --dev    调试包 → dist/dev/<name>-dev.vsix（版本号加 -dev）
+ *
+ * 调试包用预发布版本号（1.0.0-dev），语义上低于正式版 1.0.0，
+ * 所以装过调试包后随时可以用正式包覆盖升级，不需要先卸载。
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync } from 'node:fs';
 import { resolve, dirname, join, relative } from 'node:path';
@@ -11,6 +15,8 @@ import { deflateRawSync } from 'node:zlib';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+const isDev = process.argv.includes('--dev');
+const outVersion = isDev ? `${pkg.version}-dev` : pkg.version;
 
 /* ================= 收集要打包的文件 ================= */
 const IGNORE_DIRS = new Set([
@@ -58,6 +64,18 @@ const files = walk(ROOT).map((abs) => ({
   data: readFileSync(abs)
 }));
 
+// 调试包：只改包内 package.json 的 version，源文件保持正式版本号不动
+if (isDev) {
+  const entry = files.find((f) => f.entry === 'extension/package.json');
+  if (!entry) {
+    console.error('包内找不到 package.json');
+    process.exit(1);
+  }
+  const manifestJson = JSON.parse(entry.data.toString('utf8'));
+  manifestJson.version = outVersion;
+  entry.data = Buffer.from(`${JSON.stringify(manifestJson, null, 2)}\n`, 'utf8');
+}
+
 /* ================= 生成 vsix 清单文件 ================= */
 // zip 内部路径区分大小写，清单里的 Path 必须和实际条目完全一致，因此按小写做一次查表
 const entryLookup = new Map(files.map((f) => [f.entry.toLowerCase(), f.entry]));
@@ -73,7 +91,7 @@ const has = (rel) => resolveEntry(rel) !== null;
 const manifest = `<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
 \t<Metadata>
-\t\t<Identity Language="en-US" Id="${pkg.name}" Version="${pkg.version}" Publisher="${pkg.publisher}" />
+\t\t<Identity Language="en-US" Id="${pkg.name}" Version="${outVersion}" Publisher="${pkg.publisher}" />
 \t\t<DisplayName>${pkg.displayName}</DisplayName>
 \t\t<Description xml:space="preserve">${pkg.description}</Description>
 \t\t<Tags>${(pkg.keywords ?? []).join(',')}</Tags>
@@ -198,11 +216,14 @@ const buildZip = (entries) => {
 const all = [...extra, ...files];
 const zip = buildZip(all);
 
-const distDir = join(ROOT, 'dist');
+const distDir = join(ROOT, 'dist', ...(isDev ? ['dev'] : []));
 mkdirSync(distDir, { recursive: true });
-const outPath = join(distDir, `${pkg.name}-${pkg.version}.vsix`);
+const outPath = join(distDir, isDev ? `${pkg.name}-dev.vsix` : `${pkg.name}-${pkg.version}.vsix`);
 writeFileSync(outPath, zip);
 
-console.log(`打包完成: ${relative(ROOT, outPath)}`);
+console.log(`打包完成: ${relative(ROOT, outPath)}  (${outVersion})`);
 console.log(`  条目 ${all.length} 个 | 体积 ${(zip.length / 1024).toFixed(1)} KB`);
+if (isDev) {
+  console.log('  这是调试包，版本号带 -dev，正式包会正常覆盖升级');
+}
 console.log('安装: code --install-extension "' + outPath.replace(/\\/g, '/') + '" --force');

@@ -2,6 +2,11 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## 1.0.0
+
+- 活动标签页改为底部强调色下划线（对齐 IDEA 的选中标签视觉），非活动标签不再有顶部线
+- 首个稳定版本
+
 ## 0.0.1
 
 首个版本。

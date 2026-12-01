@@ -2,7 +2,7 @@
   "name": "nephrite-themes",
   "displayName": "Nephrite Themes",
   "description": "翡翠青绿配色的 VS Code 主题",
-  "version": "0.0.2",
+  "version": "1.0.1",
   "publisher": "LegionJhin",
   "license": "MIT",
   "icon": "icon.png",
@@ -28,9 +28,10 @@
   "scripts": {
     "verify": "node scripts/verify-extension.mjs",
     "icon": "node scripts/make-icon.mjs",
+    "pack:dev": "node scripts/package-vsix.mjs --dev",
+    "dev": "npm run pack:dev && node scripts/install-vsix.mjs --dev",
     "package": "node scripts/package-vsix.mjs",
     "install:local": "node scripts/install-vsix.mjs",
-    "dev": "npm run package && npm run install:local",
     "build": "npm run verify && npm run package"
   },
   "contributes": {
